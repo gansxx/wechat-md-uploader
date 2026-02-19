@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "items": {
+    "local:/root/git_repo/mk2wxhtml4api/standalone/test.gif": {
+      "mediaId": "Xb7mmbmrniVfL97PaWy48o3Ul39DiwnWjhT1LwV8u58RjIuCV1FNKiI5YOnRAmao",
+      "url": "http://mmbiz.qpic.cn/mmbiz_gif/dAAEMRTFBAWV9T6QbWM6jZibtZ1ub9grWuPQkwjqIAtGlhy1cIAsRHEIatPt6QRbWf44K8jeL6snJLrXpVI7xshb6wtbibvQxlUGicJQtRthjg/0?wx_fmt=gif",
+      "source": "local",
+      "mtimeMs": 1771219934715.6365,
+      "size": 988703,
+      "updatedAt": "2026-02-17T15:49:06.576Z"
+    },
+    "remote:https://httpbin.org/image/png": {
+      "mediaId": "Xb7mmbmrniVfL97PaWy48jDLMIwqH_ByZYibcowdYnFv5V89BSZMJ4FZeD310xAw",
+      "url": "http://mmbiz.qpic.cn/sz_mmbiz_png/dAAEMRTFBAVJmhTlY2Gl2Tc0pkbm5nNxTLticVqg8TNHGCrtHx5bFrzEBR9RGw0m0F4OMPyKGSOUCKFIEoP5G3NCbWWuy9j3icU5xZtg0WXC4/0?wx_fmt=png",
+      "source": "remote",
+      "updatedAt": "2026-02-16T06:08:15.230Z"
+    }
+  }
+}

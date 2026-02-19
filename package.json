@@ -1,0 +1,19 @@
+{
+  "name": "wechat-markdown-converter",
+  "version": "1.0.0",
+  "description": "Standalone logic for converting Markdown to WeChat HTML",
+  "main": "converter.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "upload": "bun upload.js",
+    "upload:test": "bun upload.js test.md"
+  },
+  "dependencies": {
+    "axios": "^1.13.4",
+    "cheerio": "^1.0.0",
+    "dotenv": "^17.2.3",
+    "markdown-it": "^14.1.0",
+    "sanitize-html": "^2.13.0"
+  }
+}

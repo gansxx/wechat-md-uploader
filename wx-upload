@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+
+# ==============================================================================
+# opencode Skill: wx-upload
+# Description: Globally available script to upload Markdown to WeChat Draft Box
+# Usage: wx-upload <path-to-markdown-file>
+# ==============================================================================
+
+set -e
+
+# 1. Resolve the directory where this script is actually located (follows symlinks)
+get_script_dir() {
+  local source="${BASH_SOURCE[0]}"
+  while [ -h "$source" ]; do
+    local dir="$( cd -P "$( dirname "$source" )" >/dev/null 2>&1 && pwd )"
+    source="$(readlink "$source")"
+    [[ $source != /* ]] && source="$dir/$source"
+  done
+  echo "$( cd -P "$( dirname "$source" )" >/dev/null 2>&1 && pwd )"
+}
+
+SCRIPT_DIR=$(get_script_dir)
+APP_DIR="$SCRIPT_DIR"
+
+# 2. Check Prerequisites
+# NOTE: OpenClaw-run environments may have a different PATH than an interactive shell.
+# Prefer Bun, then fall back to Node so `wx-upload` behaves the same
+# in cron/agent runs as in manual debugging.
+RUNTIME_BIN=""
+
+# Allow override (Bun preferred)
+if [ -n "${WX_UPLOAD_BUN:-}" ] && [ -x "${WX_UPLOAD_BUN}" ]; then
+  RUNTIME_BIN="${WX_UPLOAD_BUN}"
+# Bun on PATH
+elif command -v bun &> /dev/null; then
+  RUNTIME_BIN="$(command -v bun)"
+# Common nvm default on this machine
+elif [ -x "/root/.nvm/versions/node/v22.20.0/bin/node" ]; then
+  RUNTIME_BIN="/root/.nvm/versions/node/v22.20.0/bin/node"
+# Allow override (Node)
+elif [ -n "${WX_UPLOAD_NODE:-}" ] && [ -x "${WX_UPLOAD_NODE}" ]; then
+  RUNTIME_BIN="${WX_UPLOAD_NODE}"
+# If nvm is loaded in env
+elif [ -n "${NVM_BIN:-}" ] && [ -x "${NVM_BIN}/node" ]; then
+  RUNTIME_BIN="${NVM_BIN}/node"
+# Fallback to whatever is on PATH
+elif command -v node &> /dev/null; then
+  RUNTIME_BIN="$(command -v node)"
+fi
+
+if [ -z "$RUNTIME_BIN" ]; then
+  echo "❌ Error: 'bun' or 'node' is not installed or not in your PATH."
+  echo "   You can also set WX_UPLOAD_BUN or WX_UPLOAD_NODE to an explicit binary path."
+  exit 1
+fi
+
+# 3. Check Arguments
+# Usage:
+#   wx-upload <path_to_markdown_file>
+#   wx-upload --env <path_to_env> [--title <title>] [--author <author>] <path_to_markdown_file>
+ENV_FILE=""
+TITLE_ARG=""
+AUTHOR_ARG=""
+INPUT_FILE=""
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --env)
+      ENV_FILE="$2"
+      shift 2
+      ;;
+    --title)
+      TITLE_ARG="$2"
+      shift 2
+      ;;
+    --author)
+      AUTHOR_ARG="$2"
+      shift 2
+      ;;
+    --help|-h)
+      echo "Usage: wx-upload <path_to_markdown_file>"
+      echo "       wx-upload --env <path_to_env> [--title <title>] [--author <author>] <path_to_markdown_file>"
+      exit 0
+      ;;
+    *)
+      if [ -z "$INPUT_FILE" ]; then
+        INPUT_FILE="$1"
+      else
+        echo "❌ Error: Unexpected argument: $1"
+        exit 1
+      fi
+      shift
+      ;;
+  esac
+done
+
+if [ -z "$INPUT_FILE" ]; then
+  echo "Usage: wx-upload <path_to_markdown_file>"
+  echo "       wx-upload --env <path_to_env> [--title <title>] [--author <author>] <path_to_markdown_file>"
+  echo "Example: wx-upload ./posts/my-article.md"
+  echo "Example: wx-upload --title \"My Title\" --author \"Alice\" ./posts/my-article.md"
+  echo "Example: wx-upload --env /path/to/.env --title \"My Title\" --author \"Alice\" ./posts/my-article.md"
+  exit 1
+fi
+
+# 4. Resolve Absolute Path of Input File
+# (Necessary because we will change directory to APP_DIR)
+if [[ "$INPUT_FILE" = /* ]]; then
+    ABS_FILE_PATH="$INPUT_FILE"
+else
+    ABS_FILE_PATH="$(pwd)/$INPUT_FILE"
+fi
+
+# 5. Verify File Exists
+if [ ! -f "$ABS_FILE_PATH" ]; then
+    echo "❌ Error: File not found: $ABS_FILE_PATH"
+    exit 1
+fi
+
+# 6. Execution
+# Switch to the app directory to ensure node resolves local dependencies.
+cd "$APP_DIR" || { echo "❌ Error: Could not change directory to $APP_DIR"; exit 1; }
+
+# Default to repo root .env (same dir as this script) unless an external env is provided
+if [ -n "$ENV_FILE" ]; then
+    if [ ! -f "$ENV_FILE" ]; then
+        echo "❌ Error: .env file not found: $ENV_FILE"
+        exit 1
+    fi
+    DOTENV_CONFIG_PATH="$ENV_FILE"
+else
+    DOTENV_CONFIG_PATH="$APP_DIR/.env"
+fi
+
+# Check for .env explicitly to give a better error message
+if [ ! -f "$DOTENV_CONFIG_PATH" ]; then
+    echo "⚠️  Warning: .env file not found: $DOTENV_CONFIG_PATH"
+    echo "   Please ensure environment variables (SSH_REMOTE, appid, secret) are set."
+fi
+
+echo "🚀 Opencode Skill: Uploading to WeChat..."
+echo "📄 File: $ABS_FILE_PATH"
+echo "----------------------------------------"
+
+# Run the uploader
+DOTENV_CONFIG_PATH="$DOTENV_CONFIG_PATH" "$RUNTIME_BIN" upload.js "$ABS_FILE_PATH" "$TITLE_ARG" "$AUTHOR_ARG"
